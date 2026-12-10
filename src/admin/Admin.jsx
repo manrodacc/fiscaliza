@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { Brand, Icon, Loading, Notice, PageHeading } from '../components/UI'
 import { moduleReady, safeOfficialUrl } from '../lib/content'
 import { useApp } from '../context/AppContext'
+import ThemeToggle from '../components/ThemeToggle'
 
 function useAdmin() {
   const [auth, setAuth] = useState({ loading: true, user: null, allowed: false, error: '' })
@@ -186,5 +187,5 @@ export default function Admin() {
   const [logoutError, setLogoutError] = useState('')
   if (!supabase) return <main className="admin-main"><Notice>Configure VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY para acceder.</Notice><Link to="/">Volver al inicio</Link></main>
   if (auth.loading) return <main className="admin-main"><Loading /></main>
-  return <><header className="site-header"><div className="header-inner"><Brand /><span className="admin-tag">Administración</span></div></header><main className="admin-main">{auth.allowed && <nav className="admin-nav" aria-label="Administración"><Link to="/admin">Módulos</Link><Link to="/admin/dashboard">Indicadores</Link><button onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) setLogoutError('No se pudo cerrar sesión. Intente de nuevo.') }}>Cerrar sesión</button></nav>}{logoutError && <Notice>{logoutError}</Notice>}<Routes><Route path="login" element={<Login auth={auth} />} /><Route index element={auth.allowed ? <ModuleList /> : <Navigate to="/admin/login" replace />} /><Route path="modulos/:id" element={auth.allowed ? <Editor key={window.location.pathname} /> : <Navigate to="/admin/login" replace />} /><Route path="dashboard" element={auth.allowed ? <Dashboard /> : <Navigate to="/admin/login" replace />} /><Route path="*" element={<Navigate to="/admin" replace />} /></Routes></main></>
+  return <><header className="site-header"><div className="header-inner"><Brand /><div className="admin-header-tools"><span className="admin-tag">Administración</span><ThemeToggle /></div></div></header><main className="admin-main">{auth.allowed && <nav className="admin-nav" aria-label="Administración"><Link to="/admin">Módulos</Link><Link to="/admin/dashboard">Indicadores</Link><button onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) setLogoutError('No se pudo cerrar sesión. Intente de nuevo.') }}>Cerrar sesión</button></nav>}{logoutError && <Notice>{logoutError}</Notice>}<Routes><Route path="login" element={<Login auth={auth} />} /><Route index element={auth.allowed ? <ModuleList /> : <Navigate to="/admin/login" replace />} /><Route path="modulos/:id" element={auth.allowed ? <Editor key={window.location.pathname} /> : <Navigate to="/admin/login" replace />} /><Route path="dashboard" element={auth.allowed ? <Dashboard /> : <Navigate to="/admin/login" replace />} /><Route path="*" element={<Navigate to="/admin" replace />} /></Routes></main></>
 }

@@ -1,5 +1,26 @@
+# Dependencias
+node_modules/
+
+# Build y caché de Vite / ESLint / Tests
+dist/
+dist-ssr/
+.vite/
+*.local
+.eslintcache
+coverage/
+
+# Variables de entorno (se conserva .env.example)
+.env
+.env.*
+!.env.example
+
+# Vercel y Supabase CLI
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,19 +28,12 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-.env
-.env.*
-!.env.example
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
+# Editores y sistema operativo
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj

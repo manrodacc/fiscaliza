@@ -2,6 +2,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { trackEvent } from '../lib/analytics'
 import { safeOfficialUrl } from '../lib/content'
+import ThemeToggle from './ThemeToggle'
+import TopicIcon from './TopicIcon'
 export function Icon({ name, size = 26, ...props }) {
   const paths = {
     home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />,
@@ -22,15 +24,15 @@ export function AppLink({ to, children, ...props }) {
   return <Link to={`${to}${pilot ? `${to.includes('?') ? '&' : '?'}piloto=1` : ''}`} {...props}>{children}</Link>
 }
 export function Brand() {
-  return <AppLink to="/" className="brand" aria-label="Fiscaliza, inicio"><span className="brand-icon"><Icon name="leaf" size={29} /></span><span>fiscaliza<span className="brand-dot">.</span><small>Aprender para emprender</small></span></AppLink>
+  return <AppLink to="/" className="brand" aria-label="Fiscaliza, inicio"><span className="brand-icon"><Icon name="leaf" size={29} /></span><span>fiscaliza<span className="brand-dot">.</span><small>Para su negocio</small></span></AppLink>
 }
 export function Shell() {
-  const { search } = useLocation()
+  const { search, pathname } = useLocation()
   const { storageError } = useApp()
   const pilot = new URLSearchParams(search).get('piloto') === '1'
   return <>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
-    <header className="site-header"><div className="header-inner"><Brand /><span className="header-location">La Hermelinda · Trujillo</span></div></header>
+    <header className="site-header"><div className="header-inner"><Brand /><ThemeToggle /></div></header>
     <div className="nav-wrap"><nav className="main-nav" aria-label="Navegación principal">
       {[['/', 'home', 'Inicio'], ['/temas', 'book', 'Temas'], ['/progreso', 'chart', 'Mi progreso']].map(([path, icon, label]) =>
         <NavLink key={path} to={`${path}${pilot ? '?piloto=1' : ''}`} end={path === '/'}><Icon name={icon} size={23} /><span>{label}</span></NavLink>)}
@@ -38,7 +40,7 @@ export function Shell() {
     <main id="contenido" className="public-main" tabIndex={-1}>
       {pilot && <div className="pilot-banner"><Icon name="info" /> Modo piloto: incluye preguntas antes y después de aprender.</div>}
       {storageError && <Notice>Su navegador no permite guardar el progreso. Permanecerá disponible durante esta visita.</Notice>}
-      <Outlet />
+      <div className="page-enter" key={pathname}><Outlet /></div>
     </main>
     <footer className="site-footer"><div className="footer-top"><span className="footer-brand">fiscaliza.</span><span>Un paso pequeño. Un negocio más informado.</span></div>
       <p>Prototipo académico · UPAO<br />Aplicaciones Informáticas Contables</p>
@@ -70,7 +72,7 @@ export function Status({ result }) {
 export function ModuleCard({ module, compact = false }) {
   const { progress } = useApp()
   return <AppLink to={`/modulo/${module.slug}`} className={`module-card ${compact ? 'compact' : ''}`}>
-    <span className={`module-icon icon-${(module.orden - 1) % 6}`} aria-hidden="true">{module.icono || '📘'}</span>
+    <span className={`module-icon icon-${(module.orden - 1) % 6}`} aria-hidden="true"><TopicIcon slug={module.slug} fallback={module.icono} /></span>
     <div className="module-copy"><h3>{module.titulo}</h3>{!compact && <p>{module.descripcion}</p>}<div className="module-meta"><span><Icon name="clock" size={18} /> 2–3 minutos</span><Status result={progress[module.id]} /></div>
       {module.estado === 'revision_pendiente' && <span className="review-label">Contenido en revisión</span>}
     </div>

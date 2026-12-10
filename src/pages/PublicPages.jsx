@@ -9,19 +9,21 @@ export function Inicio() {
   const { modules, progress } = useApp()
   const completed = modules.filter(m => progress[m.id]).length
   return <div className="stack home-page">
-    <section className="hero-section"><span className="eyebrow"><span className="eyebrow-line" /> Hecho para comerciantes como usted</span>
-      <h1>Su negocio crece.<br /><span>Su conocimiento también.</span></h1>
-      <p>Entienda los temas tributarios de su negocio, con ejemplos del mercado y a su ritmo.</p>
-      <MarketIllustration />
-      <div className="hero-facts"><span><Icon name="clock" size={21} /> 2–3 minutos por tema</span><span><Icon name="check" size={21} /> Sin crear una cuenta</span></div>
-      <AppLink to="/temas" className="btn primary">{completed ? 'Seguir aprendiendo' : 'Empezar a aprender'}</AppLink>
-      <span className="hero-caption">Gratis, sencillo y desde su celular.</span>
+    <section className="hero-section">
+      <div className="hero-copy"><span className="eyebrow"><span className="eyebrow-line" /> Para comerciantes de La Hermelinda</span>
+        <h1>Lo tributario,<br /><span>un poco más claro.</span></h1>
+        <p>RUC, comprobantes y fechas. Resuelva sus dudas con ejemplos de su día a día.</p>
+        <div className="hero-facts"><span><Icon name="clock" size={21} /> 2–3 minutos por tema</span><span><Icon name="check" size={21} /> Sin crear una cuenta</span></div>
+        <AppLink to="/temas" className="btn primary">{completed ? 'Seguir aprendiendo' : 'Empezar a aprender'}</AppLink>
+        <span className="hero-caption">Gratis. A su ritmo. Desde su celular.</span>
+      </div>
+      <figure className="market-panel"><div className="market-panel-heading"><span>De nuestro mercado</span><span>Trujillo, Perú</span></div><MarketIllustration /><figcaption>Aprendemos con situaciones de su negocio.</figcaption></figure>
     </section>
-    <section className="how-section"><span className="eyebrow">Pequeños pasos, ideas claras</span><h2>Así de sencillo</h2><div className="how-grid">
-      {[['book', 'Lea un ejemplo', 'Una situación de su negocio.'], ['check', 'Pruebe lo aprendido', 'Una pregunta, sin presión.'], ['leaf', 'Llévelo a su día a día', 'Una acción que usted elige.']].map(([icon, title, text]) => <div className="how-item" key={title}><span className="how-icon"><Icon name={icon} size={29} /></span><h3>{title}</h3><p>{text}</p></div>)}
+    <section className="how-section"><div className="how-intro"><span className="eyebrow">Sin complicarse</span><h2>Un ratito para aprender.</h2><p>Elija un tema y siga tres pasos.</p></div><div className="how-grid">
+      {[['book', 'Lea un ejemplo', 'Una situación que conoce.'], ['check', 'Responda una pregunta', 'Sin apuro ni calificaciones.'], ['leaf', 'Elija una acción', 'Algo útil para su negocio.']].map(([icon, title, text]) => <div className="how-item" key={title}><span className="how-icon"><Icon name={icon} size={27} /></span><div><h3>{title}</h3><p>{text}</p></div></div>)}
     </div></section>
-    <section><div className="section-title"><div><span className="eyebrow">Para su día a día</span><h2>¿Qué quiere aprender?</h2></div></div><DataState><div className="module-list">{modules.slice(0, 3).map(module => <ModuleCard key={module.id} module={module} compact />)}</div><AppLink className="btn secondary all-topics" to="/temas">Ver todos los temas</AppLink></DataState></section>
-    <section className="verify-promo"><span className="promo-icon"><Icon name="shield" size={34} /></span><div><h2>Una duda merece una fuente.</h2><p>Antes de compartir un mensaje, verifique la información en SUNAT.</p><AppLink className="text-link" to="/verifica">Verificar información</AppLink></div></section>
+    <section className="home-topics"><div className="section-title"><div><span className="eyebrow">Empezamos por lo cotidiano</span><h2>¿Qué quiere aprender?</h2></div><Icon name="book" size={28} /></div><DataState><div className="module-list">{modules.slice(0, 3).map(module => <ModuleCard key={module.id} module={module} compact />)}</div><AppLink className="btn secondary all-topics" to="/temas">Ver todos los temas</AppLink></DataState></section>
+    <section className="verify-promo"><span className="promo-icon"><Icon name="shield" size={34} /></span><div><span className="eyebrow">Antes de reenviar</span><h2>¿Se lo dijeron en el mercado?</h2><p>Compruebe los mensajes sobre impuestos en una fuente oficial.</p><AppLink className="text-link" to="/verifica">Consultar fuentes de SUNAT</AppLink></div></section>
     <Legal />
   </div>
 }

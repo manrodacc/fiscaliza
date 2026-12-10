@@ -19,7 +19,13 @@ begin
     on conflict (slug) do nothing;
 
     select id into module_id from public.modulos where slug = item->>'slug' for update;
-    if exists (select 1 from public.modulos where id = module_id and nullif(trim(que_significa), '') is null)
+    if exists (select 1 from public.modulos where id = module_id
+       and estado in ('revision_pendiente', 'borrador')
+       and nullif(trim(que_significa), '') is null
+       and nullif(trim(que_hago), '') is null
+       and nullif(trim(ejemplo), '') is null
+       and nullif(trim(que_verificar), '') is null
+       and coalesce(array_length(ideas_clave, 1), 0) = 0)
        and not exists (select 1 from public.preguntas where modulo_id = module_id)
     then
       update public.modulos set

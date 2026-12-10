@@ -18,7 +18,7 @@ begin
     "orden": 1,
     "descripcion": "Conozca el número que identifica su negocio ante SUNAT.",
     "fuente_nombre": "SUNAT · Inscríbete en el RUC y actualización de datos",
-    "fuente_url": "https://centrovirtual.sunat.gob.pe/tramites/inscribete-ruc",
+    "fuente_url": "https://orientacion.sunat.gob.pe/inscripcion-al-ruc-empresas",
     "ideas_clave": [
       "El RUC identifica al contribuyente.",
       "Los datos del negocio deben estar actualizados.",
@@ -332,7 +332,13 @@ begin
     on conflict (slug) do nothing;
 
     select id into module_id from public.modulos where slug = item->>'slug' for update;
-    if exists (select 1 from public.modulos where id = module_id and nullif(trim(que_significa), '') is null)
+    if exists (select 1 from public.modulos where id = module_id
+       and estado in ('revision_pendiente', 'borrador')
+       and nullif(trim(que_significa), '') is null
+       and nullif(trim(que_hago), '') is null
+       and nullif(trim(ejemplo), '') is null
+       and nullif(trim(que_verificar), '') is null
+       and coalesce(array_length(ideas_clave, 1), 0) = 0)
        and not exists (select 1 from public.preguntas where modulo_id = module_id)
     then
       update public.modulos set
