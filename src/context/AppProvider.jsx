@@ -7,7 +7,8 @@ import { readLocal, writeLocal } from '../lib/storage'
 
 export function AppProvider({ children }) {
   const { pathname } = useLocation()
-  const publicRoute = !pathname.startsWith('/admin')
+  const calculatorRoute = pathname.replace(/\/+$/, '') === '/calculadora'
+  const publicRoute = !pathname.startsWith('/admin') && !calculatorRoute
   const [modules, setModules] = useState([])
   const [fetching, setFetching] = useState(false)
   const [loadedPath, setLoadedPath] = useState('')
@@ -19,6 +20,7 @@ export function AppProvider({ children }) {
   const readyPath = useRef('')
 
   const load = useCallback(async (options = {}) => {
+    if (calculatorRoute) return false
     const background = options.background && readyPath.current === pathname
     const current = ++request.current
     if (!background) { setFetching(true); setError('') }
@@ -41,7 +43,7 @@ export function AppProvider({ children }) {
     } finally {
       if (current === request.current) { setLoadedPath(pathname); setFetching(false) }
     }
-  }, [pathname])
+  }, [pathname, calculatorRoute])
 
   useEffect(() => {
     if (publicRoute) void load()
@@ -49,6 +51,7 @@ export function AppProvider({ children }) {
   }, [load, publicRoute])
 
   useEffect(() => {
+    if (calculatorRoute) return
     const sync = () => {
       void flushEvents().catch(() => {})
       if (publicRoute && document.visibilityState === 'visible') void load({ background: true })
@@ -63,7 +66,7 @@ export function AppProvider({ children }) {
       window.removeEventListener('online', sync)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [load, publicRoute])
+  }, [load, publicRoute, calculatorRoute])
 
   function complete(id, correct, details = {}) {
     const next = { ...progress, [id]: { ...details, correct, completedAt: new Date().toISOString() } }

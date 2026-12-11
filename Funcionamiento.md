@@ -28,6 +28,7 @@ Web móvil de **microaprendizaje tributario** para comerciantes del mercado La H
 | `/temas` | Selector de los 6 módulos |
 | `/modulo/:slug` | Recorrido del módulo (cápsula, pregunta, feedback) |
 | `/progreso` | Tablero de progreso y semáforo |
+| `/calculadora` | Demo educativa para separar el IGV de un precio ficticio |
 | `/encuesta` | Encuesta de usabilidad |
 | `/verifica` | Verifica antes de compartir (enlaces oficiales) |
 | `/admin/login` | Login admin |
@@ -146,7 +147,7 @@ Al primer ingreso: generar `crypto.randomUUID()`, guardarlo en localStorage (`fi
 Los datos salen de las vistas `v_indicadores`, `v_comprension_por_modulo` y `v_finalizacion_por_modulo`. Estas son metas de diseño, **no resultados obtenidos**; el dashboard solo muestra lo que realmente se midió.
 
 ## 12. Fuera de alcance
-Registro de usuarios públicos, asesoría individual, cálculo de impuestos, conexión con SUNAT, medición del cumplimiento real, rankings, recopilación de datos personales.
+Registro de usuarios públicos, asesoría individual, cálculo de impuestos reales por pagar, conexión con SUNAT, medición del cumplimiento real, rankings, recopilación de datos personales.
 
 ## 13. Criterios de aceptación
 - Un módulo se completa en **2–3 minutos** y **máximo 3 pasos**.
@@ -172,3 +173,7 @@ src/
 - ¿El semáforo usa ícono + texto?
 - ¿Los eventos se insertan **sin `.select()`**?
 - Para diseño visual, consultar también la skill `fiscaliza-diseno-movil`; para datos, `fiscaliza-base-de-datos`.
+
+## Pantalla extra: Calculadora demo
+
+La ruta `/calculadora` permite practicar con un precio ficticio y separar la tasa total de IGV e IPM revisada en SUNAT. Está fuera de los seis módulos, no forma parte del piloto ni de sus indicadores y no modifica el alcance del informe. No consulta Supabase, no registra eventos y no guarda montos. Usa avisos permanentes y enlaza a la fuente oficial; nunca calcula obligaciones reales ni recomienda regímenes. La tasa, fuente y fecha se mantienen en `src/lib/calculadora.js`; si la revisión queda pendiente, se oculta su pestaña y se bloquea el cálculo.

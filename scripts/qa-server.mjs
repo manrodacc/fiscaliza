@@ -11,6 +11,7 @@ const modules = raw.map(m => {
 const sessions = new Set()
 const events = []
 const surveys = []
+const requests = []
 const adminId = randomUUID()
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
@@ -23,7 +24,8 @@ const server = http.createServer(async (req, res) => {
   const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null
   function json(value, code = 200) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(value)) }
   const endpoint = url.pathname.split('/').pop()
-  if (url.pathname === '/__qa') return json({ modules, events, surveys, sessions: sessions.size })
+  if (url.pathname === '/__qa') return json({ modules, events, surveys, sessions: sessions.size, requests })
+  requests.push({ method: req.method, path: url.pathname })
   let tokenUser
   try { tokenUser = JSON.parse(Buffer.from((req.headers.authorization || '').split('.')[1], 'base64url')).sub } catch { /* visitante */ }
   const isAdmin = tokenUser === adminId && (req.headers.authorization || '').endsWith('firma-local')

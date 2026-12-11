@@ -4,6 +4,8 @@ import { trackEvent } from '../lib/analytics'
 import { safeOfficialUrl } from '../lib/content'
 import ThemeToggle from './ThemeToggle'
 import TopicIcon from './TopicIcon'
+import { Calculator } from 'lucide-react'
+import { REVISION_VERIFICADA } from '../lib/calculadora'
 export function Icon({ name, size = 26, ...props }) {
   const paths = {
     home: <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />,
@@ -29,18 +31,19 @@ export function Brand() {
 export function Shell() {
   const { search, pathname } = useLocation()
   const { storageError, refreshError, reload } = useApp()
+  const calculatorRoute = pathname.replace(/\/+$/, '') === '/calculadora'
   const pilot = new URLSearchParams(search).get('piloto') === '1'
   return <>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
     <header className="site-header"><div className="header-inner"><Brand /><ThemeToggle /></div></header>
     <div className="nav-wrap"><nav className="main-nav" aria-label="Navegación principal">
-      {[['/', 'home', 'Inicio'], ['/temas', 'book', 'Temas'], ['/progreso', 'chart', 'Mi progreso']].map(([path, icon, label]) =>
-        <NavLink key={path} to={`${path}${pilot ? '?piloto=1' : ''}`} end={path === '/'}><Icon name={icon} size={23} /><span>{label}</span></NavLink>)}
+      {[['/', 'home', 'Inicio'], ['/temas', 'book', 'Temas'], ['/progreso', 'chart', 'Progreso'], ...(REVISION_VERIFICADA ? [['/calculadora', 'calculator', 'Calculadora']] : [])].map(([path, icon, label]) =>
+        <NavLink key={path} to={`${path}${pilot ? '?piloto=1' : ''}`} end={path === '/'}>{icon === 'calculator' ? <Calculator size={24} aria-hidden="true" /> : <Icon name={icon} size={24} />}<span>{label}</span></NavLink>)}
     </nav></div>
     <main id="contenido" className="public-main" tabIndex={-1}>
-      {pilot && <div className="pilot-banner"><Icon name="info" /> Modo piloto: incluye preguntas antes y después de aprender.</div>}
+      {pilot && !calculatorRoute && <div className="pilot-banner"><Icon name="info" /> Modo piloto: incluye preguntas antes y después de aprender.</div>}
       {storageError && <Notice>Su navegador no permite guardar el progreso. Permanecerá disponible durante esta visita.</Notice>}
-      {refreshError && <Notice>{refreshError}<button className="btn secondary" onClick={() => reload({ background: true })}>Actualizar contenido</button></Notice>}
+      {refreshError && !calculatorRoute && <Notice>{refreshError}<button className="btn secondary" onClick={() => reload({ background: true })}>Actualizar contenido</button></Notice>}
       <div className="page-enter" key={pathname}><Outlet /></div>
     </main>
     <footer className="site-footer"><div className="footer-top"><span className="footer-brand">fiscaliza.</span><span>Un paso pequeño. Un negocio más informado.</span></div>

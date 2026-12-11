@@ -69,6 +69,16 @@ Una sesión anónima se crea antes de insertar eventos. El progreso se guarda en
 
 No se envía el texto escrito en respuestas cortas: solo su corrección. No se solicitan nombres, RUC, claves SOL, montos, teléfonos ni correos al público. La encuesta advierte que no se incluyan datos personales y limita el comentario a 500 caracteres. No hay cookies de terceros ni rankings.
 
+## Calculadora demo educativa
+
+La pestaña **Calculadora**, a la derecha de Progreso, abre `/calculadora`. Se practica con un precio ficticio en soles: se elige **No incluye IGV** o **Ya incluye IGV** y se muestran base, IGV y precio total. Acepta coma o punto decimal y hasta dos decimales, sin separadores de miles; los cálculos se redondean a centavos para que los importes sumen correctamente.
+
+Es una pantalla extra, fuera de los seis módulos y de los indicadores. No determina impuestos por pagar, crédito fiscal ni regímenes, y no aplica tasas especiales. El precio vive únicamente en el estado del componente: no se envía, no se guarda en almacenamiento del navegador y no se agrega a la URL. En esta ruta también se desactivan las consultas de módulos y la sincronización de sesiones y eventos, incluso al recuperar foco o conexión.
+
+La tasa total usada es 18 %, incluida la promoción municipal, revisada el 10 de diciembre de 2026 en [SUNAT](https://emprender.sunat.gob.pe/principales-impuestos/impuesto-general-las-ventas-igv/impuesto-general-las-ventas). La constante, la fuente y la fecha se mantienen en `src/lib/calculadora.js`. Antes de cada publicación o piloto, volver a revisar la fuente y actualizar la fecha. Si hay dudas, cambiar `REVISION_VERIFICADA` a `false`: se oculta la pestaña y la ruta muestra **Revisión pendiente** sin calcular.
+
+La pantalla conserva siempre el aviso de práctica y el enlace oficial. No modifica el informe académico ni amplía su evaluación al cálculo de obligaciones reales. Se comprobaron los ejemplos de 100 sin IGV y 118 con IGV, ambos separadores decimales, valores inválidos, redondeo, temas claro/oscuro y navegación a 360 px. Al entrar directamente a la calculadora en la API local aislada y usarla, se registraron cero peticiones a la API, cero sesiones y cero eventos. Al salir hacia Temas, la carga habitual de contenido vuelve a funcionar.
+
 ## Apariencia y movimiento
 
 El botón del encabezado permite cambiar entre claro y oscuro, también en administración. Su etiqueta indica el tema que activará. La elección se guarda en este navegador (`fiscaliza_tema`); antes de elegir, se usa la preferencia del dispositivo. El tema se aplica antes de cargar React para evitar un destello de la paleta opuesta.

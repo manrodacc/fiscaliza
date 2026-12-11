@@ -4,6 +4,7 @@ import { AppProvider } from './context/AppProvider'
 import { Shell, Loading } from './components/UI'
 import { Inicio, Temas, Progreso, Encuesta, Verifica, NoEncontrado } from './pages/PublicPages'
 import Modulo from './pages/Modulo'
+import Calculadora from './pages/Calculadora'
 import './App.css'
 
 const Admin = lazy(() => import('./admin/Admin'))
@@ -18,6 +19,7 @@ function AppRoutes() {
       <Route path="temas" element={<Temas />} />
       <Route path="modulo/:slug" element={<Modulo />} />
       <Route path="progreso" element={<Progreso />} />
+      <Route path="calculadora" element={<Calculadora />} />
       <Route path="encuesta" element={<Encuesta />} />
       <Route path="verifica" element={<Verifica />} />
       <Route path="*" element={<NoEncontrado />} />
