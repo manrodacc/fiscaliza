@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { prepareModule, saveModule } from '../src/lib/adminContent.js'
+import { moduleReady } from '../src/lib/content.js'
 const [seed] = JSON.parse(await readFile(new URL('../supabase/contenido_inicial.json', import.meta.url), 'utf8'))
 function content() {
   const { preguntas, ...module } = seed
@@ -58,6 +59,44 @@ test('guardar conserva todas las preguntas nuevas y publica solo después de gua
   assert.equal(client.state.log[0].payload.estado, 'borrador')
   assert.equal(client.state.log.at(-1).payload.estado, 'publicado')
   assert.deepEqual(client.state.questions.map(q => q.id), value.questions.map(q => q.id))
+})
+
+test('publica con solo preguntas de salida sin exigir preguntas del piloto', async () => {
+  const value = content()
+  value.questions = value.questions.filter(q => q.tipo === 'salida')
+  const prepared = prepareModule(value.module, value.questions)
+  const client = database()
+  await saveModule(client, { id: 'existente', ...prepared })
+  assert.equal(client.state.module.estado, 'publicado')
+  assert.equal(moduleReady({ ...prepared.module, preguntas: prepared.questions }), true)
+  assert.equal(moduleReady({ ...prepared.module, preguntas: prepared.questions }, true), false)
+})
+
+test('convertir todas las preguntas pre y post a salida no impide guardar ni publicar', async () => {
+  const value = content()
+  value.questions = value.questions.map((q, index) => ({ ...q, tipo: 'salida', orden: index + 1 }))
+  const client = database()
+  await saveModule(client, { id: 'existente', ...prepareModule(value.module, value.questions) })
+  assert.equal(client.state.questions.length, 3)
+  assert.ok(client.state.questions.every(q => q.tipo === 'salida'))
+  assert.equal(client.state.module.estado, 'publicado')
+})
+
+test('los avisos de publicación nombran los campos que realmente faltan', () => {
+  const value = content()
+  value.questions = value.questions.filter(q => q.tipo === 'salida')
+  value.module.responsable = ''
+  value.module.fecha_revision = ''
+  assert.throws(() => prepareModule(value.module, value.questions), error => {
+    assert.match(error.message, /Responsable de la revisión/)
+    assert.match(error.message, /Fecha de revisión/)
+    assert.doesNotMatch(error.message, /pre, salida y post/)
+    return true
+  })
+  value.module.responsable = 'Equipo'
+  value.module.fecha_revision = '2026-12-10'
+  value.questions = []
+  assert.throws(() => prepareModule(value.module, value.questions), /al menos una pregunta de Salida/)
 })
 
 test('un fallo o una respuesta incompleta al guardar preguntas nunca se anuncia como éxito', async () => {

@@ -1,4 +1,4 @@
-import { moduleReady, normalizeAnswer, questionValid, safeOfficialUrl } from './content.js'
+import { normalizeAnswer, publicationIssues, questionValid, safeOfficialUrl } from './content.js'
 
 export function prepareModule(form, questions) {
   const module = Object.fromEntries(Object.entries(form).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]))
@@ -23,7 +23,8 @@ export function prepareModule(form, questions) {
   })
   if (new Set(prepared.map(q => q.id)).size !== prepared.length) throw new Error('Hay preguntas repetidas. Vuelva a abrir el módulo.')
   if (module.estado === 'publicado') {
-    if (!moduleReady({ ...module, preguntas: prepared }, true)) throw new Error('Para publicar, complete la cápsula, las tres ideas, fuente, responsable, fecha y preguntas pre, salida y post.')
+    const missing = publicationIssues({ ...module, preguntas: prepared })
+    if (missing.length) throw new Error(`Para publicar, complete: ${missing.join('; ')}.`)
     const pre = new Set(prepared.filter(q => q.tipo === 'pre').map(q => normalizeAnswer(q.enunciado)))
     if (prepared.some(q => q.tipo === 'post' && pre.has(normalizeAnswer(q.enunciado)))) throw new Error('Las preguntas pre y post deben ser diferentes, con dificultad equivalente.')
   }

@@ -172,7 +172,7 @@ function Editor() {
       </section>
       <section className="card stack"><h2>Revisión y fuente oficial</h2>{field('responsable', 'Responsable de la revisión')}{field('fecha_revision', 'Fecha de revisión', false, false, 'date')}{field('fuente_nombre', 'Nombre de la fuente')}{field('fuente_url', 'Enlace oficial', false, false, 'url')}{field('aviso_normativo', 'Aviso de cambio normativo', true)}</section>
       <section className="stack"><h2>Preguntas</h2>
-        <Notice kind="info"><b>Salida:</b> las responden todos los visitantes.<br /><b>Antes (pre) y Después (post):</b> solo se muestran al entrar con <b>?piloto=1</b>. Todas se mostrarán según su orden dentro de cada momento.</Notice>
+        <Notice kind="info"><b>Salida:</b> las responden todos los visitantes. Puede publicar usando solo preguntas de Salida.<br /><b>Antes (pre) y Después (post):</b> son opcionales para publicar; se necesitan únicamente para el piloto (<b>?piloto=1</b>). Todas se muestran según su orden dentro de cada momento.</Notice>
         <p className="secondary-text">{publicCount} de salida · {pilotCount} del piloto. Mantenga las preguntas breves.</p>
         {questions.map((q, index) => <section key={q.id} className="card stack question-editor">
           <h3>Pregunta {index + 1}</h3>

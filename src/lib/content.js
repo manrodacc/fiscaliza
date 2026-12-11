@@ -11,9 +11,22 @@ export function moduleReady(module, pilot = false) {
     const questions = questionsFor(module, type)
     return questions.length > 0 && questions.every(questionValid)
   }
-  return Boolean(['que_significa', 'que_hago', 'ejemplo', 'que_verificar', 'fuente_nombre', 'fecha_revision', 'responsable'].every(key => module[key]?.trim()) &&
-    safeOfficialUrl(module.fuente_url) && module.ideas_clave?.length === 3 && module.ideas_clave.every(idea => idea.trim()) &&
-    questionReady('salida') && (!pilot || (questionReady('pre') && questionReady('post'))))
+  return publicationIssues(module).length === 0 && (!pilot || (questionReady('pre') && questionReady('post')))
+}
+
+export function publicationIssues(module) {
+  const fields = {
+    que_significa: 'Qué significa', que_hago: 'Qué hago en mi negocio', ejemplo: 'Ejemplo del mercado',
+    que_verificar: 'Qué debo verificar', fuente_nombre: 'Nombre de la fuente',
+    responsable: 'Responsable de la revisión', fecha_revision: 'Fecha de revisión',
+  }
+  const issues = Object.entries(fields).filter(([key]) => !module[key]?.trim()).map(([, label]) => label)
+  if (!safeOfficialUrl(module.fuente_url)) issues.push('Enlace oficial válido')
+  if (module.ideas_clave?.length !== 3 || !module.ideas_clave.every(idea => idea?.trim())) issues.push('las tres ideas clave')
+  const exitQuestions = questionsFor(module, 'salida')
+  if (!exitQuestions.length) issues.push('al menos una pregunta de Salida (para todos los visitantes)')
+  else if (!exitQuestions.every(questionValid)) issues.push('completar todas las preguntas de Salida')
+  return issues
 }
 
 export function questionsFor(module, type) {

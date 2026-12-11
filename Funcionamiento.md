@@ -81,6 +81,7 @@ Se activa con el parámetro `?piloto=1` en la URL (el QR del piloto lo incluye).
 - **Después del feedback:** todas las **preguntas "post"**, de dificultad equivalente a las pre, pero **no idénticas**.
 - El protocolo del informe: pretest de 5–6 preguntas, uso de 2–3 módulos en 10–15 min, postest equivalente.
 - Las respuestas se guardan como eventos con `fase = 'pre'` o `'post'`.
+- Las preguntas pre y post son necesarias solo para el piloto. No son requisito para publicar el recorrido normal, que necesita al menos una pregunta de salida y la cápsula completa.
 
 ## 7. Progreso y semáforo
 El progreso se guarda **en el celular** (localStorage) y los eventos se envían **de forma anónima** a Supabase.

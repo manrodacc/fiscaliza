@@ -251,7 +251,7 @@ Leer `eventos` con `.select('*')`, convertir a CSV en el navegador y descargar. 
 ## 7. Cómo agregar un módulo nuevo
 1. Entrar a `/admin` y crear el módulo (o `insert` en `modulos`) con `slug` único y `orden`.
 2. Completar los bloques de la cápsula, fuente, responsable y fecha de revisión.
-3. Crear sus preguntas `pre`, `post` y `salida`.
+3. Crear al menos una pregunta `salida` para el público. Agregar preguntas `pre` y `post` si el módulo se utilizará en el piloto; estas no son obligatorias para publicar el recorrido normal.
 4. Cambiar `estado` a `publicado` solo cuando el contenido esté revisado con SUNAT.
 
 No hace falta tocar el código ni volver a desplegar.
