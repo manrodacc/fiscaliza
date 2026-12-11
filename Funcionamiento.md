@@ -75,7 +75,7 @@ Una o más preguntas **situacionales**, de selección (opciones) o de respuesta 
 - Botones: **Repetir módulo** y **Volver a temas**.
 
 ## 6. Modo piloto (pretest y postest)
-Se activa con el parámetro `?piloto=1` en la URL (el QR del piloto lo incluye). Fuera del piloto, esos pasos no aparecen.
+Se activa con el parámetro `?piloto=1` en la URL (el QR del piloto lo incluye). Fuera del piloto, esos pasos no aparecen. El visitante no tiene que escribir el parámetro: el administrador usa **Copiar enlace del piloto** en la lista de módulos o en el editor y comparte ese enlace. Se utiliza automáticamente el dominio actual de la web.
 
 - **Antes de la cápsula:** todas las **preguntas "pre"** del módulo, según su orden.
 - **Después del feedback:** todas las **preguntas "post"**, de dificultad equivalente a las pre, pero **no idénticas**.

@@ -51,6 +51,8 @@ Cree la cuenta del equipo en Supabase Auth y agréguela a `public.admins` median
 - `/admin/modulos/:id`: orden, estado, cápsula, fuentes y preguntas de opción o respuesta corta.
 - `/admin/dashboard`: seis indicadores, comprensión y finalización por tema; exportación CSV paginada.
 
+En la lista de módulos hay un apartado **Prueba piloto** con el botón **Copiar enlace del piloto**. Copia el enlace general para enviarlo a los participantes por WhatsApp. En el editor de un módulo visible aparece el mismo botón para compartir solo ese tema. La dirección usa el dominio actual de la web (el de Vercel al abrir el despliegue), sin configuración adicional. Si el navegador impide copiar, el campo del enlace queda seleccionado para copiarlo manualmente.
+
 El acceso se verifica en `admins`. Una cuenta sin autorización se cierra. La protección real de los datos depende además de las políticas RLS de la instancia descritas en `Bd.md`.
 
 El guardado del editor mantiene el módulo como borrador mientras guarda sus preguntas y restaura el estado elegido al terminar. Se confirma la recepción de todas las preguntas antes de restaurar el estado público. Si una operación falla, muestra el error y permite reintentar usando el mismo ID, incluso si se estaba creando un módulo nuevo. No es una transacción remota única: un fallo puede dejar un borrador parcialmente guardado.

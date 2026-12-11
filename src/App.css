@@ -258,3 +258,7 @@ section > h2 + .module-list, section > p + .module-list { margin-top: 1rem; }
 .editor-fields { width: 100%; }
 .option-editor { display: flex; flex-direction: column; gap: .75rem; }
 .option-editor > .btn { align-self: flex-end; width: auto; min-height: 44px; font-size: .89rem; }
+.pilot-link-card { border-top: 3px solid var(--color-primario); }
+.pilot-link-card h2 { margin-top: .4rem; }
+.pilot-link-card input { font-size: .89rem; }
+.pilot-copy-status:empty { display: none; }

@@ -5,6 +5,7 @@ import { Brand, Icon, Loading, Notice, PageHeading } from '../components/UI'
 import { prepareModule, saveModule } from '../lib/adminContent'
 import { useApp } from '../context/AppContext'
 import ThemeToggle from '../components/ThemeToggle'
+import PilotLinkCard from './PilotLinkCard'
 
 function useAdmin() {
   const [auth, setAuth] = useState({ loading: true, user: null, allowed: false, error: '' })
@@ -60,7 +61,7 @@ function ModuleList() {
     setLoading(false)
   }, [])
   useEffect(() => { void load() }, [load])
-  return <div className="stack"><PageHeading eyebrow="Gestión de contenido" title="Módulos de aprendizaje">Edite el contenido y revise las fuentes antes de publicar.</PageHeading><Link className="btn primary" to="/admin/modulos/nuevo" state={{ nextOrder: Math.max(0, ...rows.map(row => Number(row.orden) || 0)) + 1 }}>Crear módulo</Link>
+  return <div className="stack"><PageHeading eyebrow="Gestión de contenido" title="Módulos de aprendizaje">Edite el contenido y revise las fuentes antes de publicar.</PageHeading><PilotLinkCard /><Link className="btn primary" to="/admin/modulos/nuevo" state={{ nextOrder: Math.max(0, ...rows.map(row => Number(row.orden) || 0)) + 1 }}>Crear módulo</Link>
     {loading ? <Loading /> : error ? <Notice>{error}<button className="btn secondary" onClick={load}>Reintentar</button></Notice> : rows.length ? <div className="module-list">{rows.map(module => <Link className="admin-module-row" key={module.id} to={`/admin/modulos/${module.id}`}><span className="module-icon" aria-hidden="true">{module.icono || '📘'}</span><div><h2>{module.titulo}</h2><p>Orden {module.orden} · {labels[module.estado]}</p><span className="secondary-text">{module.responsable || 'Responsable por asignar'}</span></div><span className="edit-label">Editar</span></Link>)}</div> : <Notice>Aún no hay módulos. Cree el primero.</Notice>}</div>
 }
 
@@ -160,6 +161,7 @@ function Editor() {
       <Link className="btn secondary" to={`/modulo/${savedPreview.slug}`} target="_blank" rel="noopener noreferrer">Ver como visitante</Link>
       <Link className="btn secondary" to={`/modulo/${savedPreview.slug}?piloto=1`} target="_blank" rel="noopener noreferrer">Ver en modo piloto</Link>
     </div>}
+    {savedPreview && ['publicado', 'revision_pendiente'].includes(savedPreview.state) && <PilotLinkCard slug={savedPreview.slug} />}
     <form onSubmit={save} className="editor-form"><fieldset disabled={busy} className="stack editor-fields">
       <section className="card stack"><h2>Información del tema</h2>
         {field('titulo', 'Título', false, true)}{field('slug', 'Slug para la URL (ejemplo: ruc)', false, true)}{field('descripcion', 'Descripción breve', true)}
