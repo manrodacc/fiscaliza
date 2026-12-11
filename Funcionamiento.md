@@ -64,10 +64,10 @@ Estructura **fija** con estos bloques, en este orden:
 Más **3 ideas clave** destacadas arriba. Debe leerse en 1–2 minutos. Mostrar siempre el aviso: *"La normativa puede cambiar. Verifique en la fuente oficial."*
 
 ### Paso 2: Pregunta de salida
-Una pregunta **situacional**, de selección (opciones) o de respuesta corta. El usuario no puede avanzar sin responder, pero **no hay penalización**.
+Una o más preguntas **situacionales**, de selección (opciones) o de respuesta corta. Se muestran todas las preguntas de salida según su orden, dentro del paso 2. El usuario no puede avanzar hasta responderlas todas, pero **no hay penalización**.
 
 ### Paso 3: Retroalimentación
-- Dice si acertó o no, **sin tono de reproche**.
+- Revisa cada respuesta y explica si acertó, **sin tono de reproche**.
 - Explica **por qué** esa opción es la adecuada.
 - Muestra **fuente y fecha de revisión**.
 - Ofrece el botón **"Consultar fuente oficial"** (registra clic).
@@ -77,8 +77,8 @@ Una pregunta **situacional**, de selección (opciones) o de respuesta corta. El 
 ## 6. Modo piloto (pretest y postest)
 Se activa con el parámetro `?piloto=1` en la URL (el QR del piloto lo incluye). Fuera del piloto, esos pasos no aparecen.
 
-- **Antes de la cápsula:** una **pregunta espejo "pre"** del módulo.
-- **Después del feedback:** una **pregunta espejo "post"** de dificultad equivalente, pero **no idéntica**.
+- **Antes de la cápsula:** todas las **preguntas "pre"** del módulo, según su orden.
+- **Después del feedback:** todas las **preguntas "post"**, de dificultad equivalente a las pre, pero **no idénticas**.
 - El protocolo del informe: pretest de 5–6 preguntas, uso de 2–3 módulos en 10–15 min, postest equivalente.
 - Las respuestas se guardan como eventos con `fase = 'pre'` o `'post'`.
 
@@ -89,14 +89,15 @@ El progreso se guarda **en el celular** (localStorage) y los eventos se envían 
 
 | Estado | Condición |
 |---|---|
-| Verde | Módulo completado y pregunta de salida correcta |
-| Amarillo | Módulo completado pero con error: **por reforzar** |
+| Verde | Módulo completado y todas las preguntas de salida correctas |
+| Amarillo | Módulo completado con al menos un error: **por reforzar** |
 | Gris | Aún no revisado |
 
 Reglas:
 - El semáforo mide **comprensión**, nunca formalidad ni cumplimiento tributario.
 - **No hay ranking público** ni comparación entre usuarios.
-- El tablero muestra: módulos completados (ej. "3 de 6"), % de aciertos y lista de temas por reforzar.
+- El tablero muestra: módulos completados (ej. "3 de 6"), % de aciertos de todas las preguntas respondidas y lista de temas por reforzar.
+- El contenido se vuelve a consultar al cambiar de pantalla o regresar a la pestaña. Un recorrido ya iniciado conserva sus preguntas para no perder respuestas; para tomar la nueva versión, el visitante vuelve a Temas y abre el módulo otra vez.
 
 ## 8. Eventos que se registran (anónimos)
 
@@ -127,7 +128,7 @@ Al primer ingreso: generar `crypto.randomUUID()`, guardarlo en localStorage (`fi
 - **Login** con Supabase Auth. Solo usuarios presentes en la tabla `admins` acceden; si no, mostrar "Sin permiso" y cerrar sesión.
 - **Módulos:** crear, editar, reordenar (`orden`), cambiar estado, cambiar responsable y fecha de revisión.
 - **Cápsula:** editar los 5 bloques + 3 ideas clave + caso del puesto.
-- **Preguntas:** crear/editar/borrar por tipo (`pre`, `post`, `salida`), con opciones, respuesta correcta y explicación.
+- **Preguntas:** crear/editar/borrar por tipo (`pre`, `post`, `salida`), con opciones, respuesta correcta y explicación. Las de salida aparecen para todos; pre y post solo en piloto. Todas se muestran en su momento, según el orden. El editor ofrece enlaces para probar ambas vistas.
 - **Dashboard:** 6 indicadores contra sus metas, comprensión y finalización por módulo, botón **Exportar CSV**.
 
 ### Indicadores y metas del piloto

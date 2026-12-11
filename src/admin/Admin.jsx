@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { Brand, Icon, Loading, Notice, PageHeading } from '../components/UI'
-import { moduleReady, safeOfficialUrl } from '../lib/content'
+import { prepareModule, saveModule } from '../lib/adminContent'
 import { useApp } from '../context/AppContext'
 import ThemeToggle from '../components/ThemeToggle'
 
@@ -17,7 +17,9 @@ function useAdmin() {
       if (!session) { if (active) setAuth({ loading: false, user: null, allowed: false, error: '' }); return }
       const { data, error } = await supabase.from('admins').select('user_id').eq('user_id', session.user.id).maybeSingle()
       if (!active || current !== generation) return
-      if (error || !data) {
+      if (error) {
+        setAuth({ loading: false, user: null, allowed: false, error: 'No se pudo verificar su acceso. Revise su conexión y vuelva a ingresar.' })
+      } else if (!data) {
         await supabase.auth.signOut()
         if (active) setAuth({ loading: false, user: null, allowed: false, error: 'Sin permiso. Solo el equipo administrador puede ingresar.' })
       } else setAuth({ loading: false, user: session.user, allowed: true, error: '' })
@@ -58,88 +60,137 @@ function ModuleList() {
     setLoading(false)
   }, [])
   useEffect(() => { void load() }, [load])
-  return <div className="stack"><PageHeading eyebrow="Gestión de contenido" title="Módulos de aprendizaje">Edite el contenido y revise las fuentes antes de publicar.</PageHeading><Link className="btn primary" to="/admin/modulos/nuevo">Crear módulo</Link>
+  return <div className="stack"><PageHeading eyebrow="Gestión de contenido" title="Módulos de aprendizaje">Edite el contenido y revise las fuentes antes de publicar.</PageHeading><Link className="btn primary" to="/admin/modulos/nuevo" state={{ nextOrder: Math.max(0, ...rows.map(row => Number(row.orden) || 0)) + 1 }}>Crear módulo</Link>
     {loading ? <Loading /> : error ? <Notice>{error}<button className="btn secondary" onClick={load}>Reintentar</button></Notice> : rows.length ? <div className="module-list">{rows.map(module => <Link className="admin-module-row" key={module.id} to={`/admin/modulos/${module.id}`}><span className="module-icon" aria-hidden="true">{module.icono || '📘'}</span><div><h2>{module.titulo}</h2><p>Orden {module.orden} · {labels[module.estado]}</p><span className="secondary-text">{module.responsable || 'Responsable por asignar'}</span></div><span className="edit-label">Editar</span></Link>)}</div> : <Notice>Aún no hay módulos. Cree el primero.</Notice>}</div>
 }
 
 const labels = { borrador: 'Borrador', publicado: 'Publicado', revision_pendiente: 'En revisión', suspendido: 'Suspendido' }
 const blankModule = { slug: '', orden: 7, titulo: '', descripcion: '', icono: '📘', estado: 'borrador', responsable: '', fecha_revision: '', fuente_nombre: '', fuente_url: '', aviso_normativo: 'La normativa puede cambiar. Verifique en la fuente oficial.', que_significa: '', que_hago: '', ejemplo: '', que_verificar: '', ideas_clave: ['', '', ''], caso_puesto: '' }
 const moduleKeys = Object.keys(blankModule)
-const newQuestion = () => ({ id: crypto.randomUUID(), tipo: 'salida', formato: 'opcion', enunciado: '', opciones: ['', '', ''], respuesta_correcta: '', explicacion: '', orden: 1 })
+const newQuestion = (questions) => ({ id: crypto.randomUUID(), tipo: 'salida', formato: 'opcion', enunciado: '', opciones: ['', '', ''], respuesta_correcta: '', explicacion: '', orden: Math.max(0, ...questions.filter(q => q.tipo === 'salida').map(q => Number(q.orden) || 0)) + 1 })
 
 function Editor() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { reload } = useApp()
-  const [form, setForm] = useState(blankModule)
+  const [form, setForm] = useState(() => ({ ...blankModule, orden: location.state?.nextOrder || blankModule.orden }))
   const [questions, setQuestions] = useState([])
   const [deleted, setDeleted] = useState([])
   const [loading, setLoading] = useState(id !== 'nuevo')
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(location.state?.savedMessage || '')
   const [busy, setBusy] = useState(false)
   const [deleteCandidate, setDeleteCandidate] = useState(null)
+  const [savedPreview, setSavedPreview] = useState(null)
   const savedId = useRef(id === 'nuevo' ? null : id)
   const load = useCallback(async () => {
     if (id === 'nuevo') return
     setLoading(true); setLoadError('')
-    const { data, error: err } = await supabase.from('modulos').select('*, preguntas(*)').eq('id', id).single()
-    if (err) setLoadError('No pudimos abrir este módulo. Revise su conexión o vuelva a la lista.')
-    else {
+    try {
+      const { data, error: err } = await supabase.from('modulos').select('*, preguntas(*)').eq('id', id).single()
+      if (err) throw err
       setForm(Object.fromEntries(moduleKeys.map(key => [key, key === 'ideas_clave' ? [0, 1, 2].map(i => data.ideas_clave?.[i] || '') : data[key] ?? blankModule[key]])))
-      setQuestions((data.preguntas || []).sort((a, b) => a.orden - b.orden))
-    }
-    setLoading(false)
+      setQuestions((data.preguntas || []).sort((a, b) => a.orden - b.orden || a.id.localeCompare(b.id)))
+      setSavedPreview({ slug: data.slug, state: data.estado })
+    } catch { setLoadError('No pudimos abrir este módulo. Revise su conexión o vuelva a la lista.') }
+    finally { setLoading(false) }
   }, [id])
   useEffect(() => { void load() }, [load])
   function update(key, value) { setForm(previous => ({ ...previous, [key]: value })); setMessage('') }
-  function updateQuestion(index, key, value) { setQuestions(previous => previous.map((q, i) => i === index ? { ...q, [key]: value } : q)); setMessage('') }
-  async function save(e) {
-    e.preventDefault(); setError(''); setMessage('')
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)) { setError('Use un slug con letras minúsculas, números y guiones.'); return }
-    if (form.fuente_url && !safeOfficialUrl(form.fuente_url)) { setError('La fuente debe ser una dirección HTTPS de gob.pe o SUNAT.'); return }
-    for (const q of questions) {
-      if (!q.enunciado.trim() || !q.respuesta_correcta.trim() || !q.explicacion.trim() || (q.formato === 'opcion' && (q.opciones.filter(x => x.trim()).length < 2 || !q.opciones.includes(q.respuesta_correcta)))) { setError('Complete cada pregunta: enunciado, respuesta correcta, explicación y al menos dos opciones.'); return }
-    }
-    if (form.estado === 'publicado' && !moduleReady({ ...form, preguntas: questions }, true)) { setError('Para publicar, complete los cinco bloques, las tres ideas, fuente, responsable, fecha y preguntas pre, post y salida.'); return }
-    if (form.estado === 'publicado' && questions.find(q => q.tipo === 'pre')?.enunciado === questions.find(q => q.tipo === 'post')?.enunciado) { setError('Las preguntas pre y post deben ser diferentes, con dificultad equivalente.'); return }
+  function updateQuestion(index, key, value) {
+    setQuestions(previous => previous.map((q, i) => {
+      if (i !== index) return q
+      if (key === 'tipo') return { ...q, tipo: value, orden: Math.max(0, ...previous.filter((other, n) => n !== index && other.tipo === value).map(other => Number(other.orden) || 0)) + 1 }
+      if (key === 'formato') return { ...q, formato: value, opciones: value === 'opcion' && q.opciones.length < 2 ? ['', '', ''] : q.opciones, respuesta_correcta: '' }
+      return { ...q, [key]: value }
+    }))
+    setMessage('')
+  }
+  function changeOption(index, optionIndex, value) {
+    setQuestions(previous => previous.map((q, i) => i !== index ? q : {
+      ...q, opciones: q.opciones.map((option, n) => n === optionIndex ? value : option),
+      respuesta_correcta: q.opciones[optionIndex] && q.respuesta_correcta === q.opciones[optionIndex] ? value : q.respuesta_correcta,
+    }))
+    setMessage('')
+  }
+  function removeOption(index, optionIndex) {
+    setQuestions(previous => previous.map((q, i) => i !== index ? q : {
+      ...q, opciones: q.opciones.filter((_, n) => n !== optionIndex),
+      respuesta_correcta: q.respuesta_correcta === q.opciones[optionIndex] ? '' : q.respuesta_correcta,
+    }))
+    setMessage('')
+  }
+  async function save(event) {
+    event.preventDefault()
+    if (busy) return
+    setError(''); setMessage('')
+    let prepared
+    try { prepared = prepareModule(form, questions) }
+    catch (err) { setError(err.message); return }
     setBusy(true)
     try {
-      const payload = { ...form, orden: Number(form.orden), fecha_revision: form.fecha_revision || null }
-      // Mantenga el contenido privado hasta guardar también sus preguntas.
-      const targetState = payload.estado
-      let response
-      if (savedId.current) response = await supabase.from('modulos').update({ ...payload, estado: 'borrador' }).eq('id', savedId.current).select('id').single()
-      else response = await supabase.from('modulos').insert({ ...payload, estado: 'borrador' }).select('id').single()
-      if (response.error) throw response.error
-      savedId.current = response.data.id
-      if (questions.length) {
-        const { error: err } = await supabase.from('preguntas').upsert(questions.map(q => ({ id: q.id, modulo_id: savedId.current, tipo: q.tipo, formato: q.formato, enunciado: q.enunciado.trim(), opciones: q.formato === 'opcion' ? q.opciones.filter(x => x.trim()) : [], respuesta_correcta: q.respuesta_correcta.trim(), explicacion: q.explicacion.trim(), orden: Number(q.orden) })))
-        if (err) throw err
-      }
-      if (deleted.length) { const { error: err } = await supabase.from('preguntas').delete().in('id', deleted).eq('modulo_id', savedId.current); if (err) throw err }
-      const { error: err } = await supabase.from('modulos').update({ estado: targetState }).eq('id', savedId.current)
-      if (err) throw err
-      setDeleted([]); setMessage('Módulo y preguntas guardados.'); void reload()
-      if (id === 'nuevo') navigate(`/admin/modulos/${savedId.current}`, { replace: true })
-    } catch (err) { setError(`No se completó el guardado${savedId.current ? '; el módulo queda como borrador hasta que vuelva a guardar' : ''}. ${err.code === '23505' ? 'El slug ya existe.' : 'Revise la conexión y los campos e intente de nuevo.'}`) }
-    finally { setBusy(false) }
+      const result = await saveModule(supabase, { id: savedId.current, ...prepared, deleted })
+      savedId.current = result.id
+      setDeleted([])
+      setForm({ ...prepared.module, fecha_revision: prepared.module.fecha_revision || '' })
+      setQuestions(prepared.questions)
+      setSavedPreview({ slug: prepared.module.slug, state: result.state })
+      const count = prepared.questions.filter(q => q.tipo === 'salida').length
+      const savedMessage = `Módulo y ${prepared.questions.length} preguntas guardados. ${count} de salida para los visitantes; las pre y post se ven solo en el piloto. Estado: ${labels[result.state]}.`
+      setMessage(savedMessage)
+      void reload({ background: true })
+      if (id === 'nuevo') navigate(`/admin/modulos/${result.id}`, { replace: true, state: { savedMessage } })
+    } catch (err) {
+      if (err.moduleId) savedId.current = err.moduleId
+      if (err.draftSaved) setSavedPreview(null)
+      setError(err.message)
+    } finally { setBusy(false) }
   }
   if (loading) return <Loading />
   if (loadError) return <div className="stack"><Notice>{loadError}</Notice><button className="btn secondary" onClick={load}>Reintentar</button><Link to="/admin" className="back-link">Volver a módulos</Link></div>
-  const field = (key, label, multiline = false, required = false, type = 'text') => <label key={key} className="field">{label}{multiline ? <textarea value={form[key]} onChange={e => update(key, e.target.value)} rows={4} required={required} /> : <input type={type} value={form[key]} onChange={e => update(key, e.target.value)} required={required} min={type === 'number' ? 1 : undefined} />}</label>
-  return <div className="stack"><Link to="/admin" className="back-link">Volver a módulos</Link><PageHeading eyebrow="Editor de contenido" title={id === 'nuevo' ? 'Nuevo módulo' : 'Editar módulo'}>El contenido público se lee directamente desde Supabase.</PageHeading><form onSubmit={save} className="stack editor-form">
-    <section className="card stack"><h2>Información del tema</h2>{field('titulo', 'Título', false, true)}{field('slug', 'Slug para la URL (ejemplo: ruc)', false, true)}{field('descripcion', 'Descripción breve', true)}<div className="two-columns">{field('icono', 'Ícono (emoji)')}{field('orden', 'Orden de aparición', false, true, 'number')}</div><label className="field">Estado<select value={form.estado} onChange={e => update('estado', e.target.value)}>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></section>
-    <section className="card stack"><h2>Cápsula de aprendizaje</h2><p className="secondary-text">Procure que pueda leerse en 1–2 minutos.</p>{[0, 1, 2].map(i => <label className="field" key={i}>Idea clave {i + 1}<input value={form.ideas_clave[i]} onChange={e => update('ideas_clave', form.ideas_clave.map((idea, n) => n === i ? e.target.value : idea))} /></label>)}{field('que_significa', 'Qué significa', true)}{field('que_hago', 'Qué hago en mi negocio', true)}{field('caso_puesto', 'Nombre del caso del puesto')}{field('ejemplo', 'Ejemplo del mercado', true)}{field('que_verificar', 'Qué debo verificar', true)}</section>
-    <section className="card stack"><h2>Revisión y fuente oficial</h2>{field('responsable', 'Responsable de la revisión')}{field('fecha_revision', 'Fecha de revisión', false, false, 'date')}{field('fuente_nombre', 'Nombre de la fuente')}{field('fuente_url', 'Enlace oficial', false, false, 'url')}{field('aviso_normativo', 'Aviso de cambio normativo', true)}</section>
-    <section className="stack"><h2>Preguntas</h2><p>Las preguntas pre y post deben ser distintas y de dificultad equivalente.</p>{questions.map((q, index) => <section key={q.id} className="card stack"><h3>Pregunta {index + 1}</h3><div className="two-columns"><label className="field">Momento<select value={q.tipo} onChange={e => updateQuestion(index, 'tipo', e.target.value)}><option value="pre">Antes (pre)</option><option value="salida">Pregunta de salida</option><option value="post">Después (post)</option></select></label><label className="field">Formato<select value={q.formato} onChange={e => updateQuestion(index, 'formato', e.target.value)}><option value="opcion">Opciones</option><option value="corta">Respuesta corta</option></select></label></div><label className="field">Enunciado<textarea rows={3} value={q.enunciado} onChange={e => updateQuestion(index, 'enunciado', e.target.value)} required /></label>
-      {q.formato === 'opcion' && <>{q.opciones.map((option, i) => <label className="field" key={i}>Opción {i + 1}<input value={option} onChange={e => updateQuestion(index, 'opciones', q.opciones.map((o, n) => n === i ? e.target.value : o))} /></label>)}<button className="btn secondary" type="button" onClick={() => updateQuestion(index, 'opciones', [...q.opciones, ''])}>Añadir opción</button></>}
-      <label className="field">Respuesta correcta{q.formato === 'opcion' ? <select value={q.respuesta_correcta} onChange={e => updateQuestion(index, 'respuesta_correcta', e.target.value)} required><option value="">Seleccione una opción</option>{q.opciones.filter(Boolean).map((o, i) => <option value={o} key={i}>{o}</option>)}</select> : <input value={q.respuesta_correcta} onChange={e => updateQuestion(index, 'respuesta_correcta', e.target.value)} required />}</label><label className="field">Explicación<textarea rows={3} value={q.explicacion} onChange={e => updateQuestion(index, 'explicacion', e.target.value)} required /></label><label className="field">Orden<input type="number" min="1" value={q.orden} onChange={e => updateQuestion(index, 'orden', e.target.value)} required /></label>
-      {deleteCandidate === q.id ? <div className="stack"><Notice>Esta pregunta se eliminará al guardar el módulo.</Notice><button type="button" className="btn danger" onClick={() => { setDeleted([...deleted, q.id]); setQuestions(questions.filter(item => item.id !== q.id)); setDeleteCandidate(null) }}>Confirmar eliminación</button><button type="button" className="btn secondary" onClick={() => setDeleteCandidate(null)}>Conservar pregunta</button></div> : <button type="button" className="btn danger" onClick={() => setDeleteCandidate(q.id)}>Eliminar pregunta</button>}
-    </section>)}<button type="button" className="btn secondary" onClick={() => setQuestions([...questions, newQuestion()])}>Añadir pregunta</button></section>
-    <div className="sticky-action">{error && <p className="form-error" role="alert">{error}</p>}{message && <p className="saved-message" role="status">✓ {message}</p>}<button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar módulo y preguntas'}</button></div>
-  </form></div>
+  const field = (key, label, multiline = false, required = false, type = 'text') => <label key={key} className="field">{label}{multiline ? <textarea value={form[key]} onChange={e => update(key, e.target.value)} rows={4} required={required} /> : <input type={type} value={form[key]} onChange={e => update(key, e.target.value)} required={required} min={type === 'number' ? 1 : undefined} step={type === 'number' ? 1 : undefined} />}</label>
+  const publicCount = questions.filter(q => q.tipo === 'salida').length
+  const pilotCount = questions.length - publicCount
+  return <div className="stack">
+    <Link to="/admin" className="back-link">Volver a módulos</Link>
+    <PageHeading eyebrow="Editor de contenido" title={id === 'nuevo' ? 'Nuevo módulo' : 'Editar módulo'}>El contenido público se lee directamente desde Supabase.</PageHeading>
+    {savedPreview && ['publicado', 'revision_pendiente'].includes(savedPreview.state) && <div className="preview-links">
+      <Link className="btn secondary" to={`/modulo/${savedPreview.slug}`} target="_blank" rel="noopener noreferrer">Ver como visitante</Link>
+      <Link className="btn secondary" to={`/modulo/${savedPreview.slug}?piloto=1`} target="_blank" rel="noopener noreferrer">Ver en modo piloto</Link>
+    </div>}
+    <form onSubmit={save} className="editor-form"><fieldset disabled={busy} className="stack editor-fields">
+      <section className="card stack"><h2>Información del tema</h2>
+        {field('titulo', 'Título', false, true)}{field('slug', 'Slug para la URL (ejemplo: ruc)', false, true)}{field('descripcion', 'Descripción breve', true)}
+        <div className="two-columns">{field('icono', 'Ícono (emoji)')}{field('orden', 'Orden de aparición', false, true, 'number')}</div>
+        <label className="field">Estado<select value={form.estado} onChange={e => update('estado', e.target.value)}>{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      </section>
+      <section className="card stack"><h2>Cápsula de aprendizaje</h2><p className="secondary-text">Procure que pueda leerse en 1-2 minutos.</p>
+        {[0, 1, 2].map(i => <label className="field" key={i}>Idea clave {i + 1}<input value={form.ideas_clave[i]} onChange={e => update('ideas_clave', form.ideas_clave.map((idea, n) => n === i ? e.target.value : idea))} /></label>)}
+        {field('que_significa', 'Qué significa', true)}{field('que_hago', 'Qué hago en mi negocio', true)}{field('caso_puesto', 'Nombre del caso del puesto')}{field('ejemplo', 'Ejemplo del mercado', true)}{field('que_verificar', 'Qué debo verificar', true)}
+      </section>
+      <section className="card stack"><h2>Revisión y fuente oficial</h2>{field('responsable', 'Responsable de la revisión')}{field('fecha_revision', 'Fecha de revisión', false, false, 'date')}{field('fuente_nombre', 'Nombre de la fuente')}{field('fuente_url', 'Enlace oficial', false, false, 'url')}{field('aviso_normativo', 'Aviso de cambio normativo', true)}</section>
+      <section className="stack"><h2>Preguntas</h2>
+        <Notice kind="info"><b>Salida:</b> las responden todos los visitantes.<br /><b>Antes (pre) y Después (post):</b> solo se muestran al entrar con <b>?piloto=1</b>. Todas se mostrarán según su orden dentro de cada momento.</Notice>
+        <p className="secondary-text">{publicCount} de salida · {pilotCount} del piloto. Mantenga las preguntas breves.</p>
+        {questions.map((q, index) => <section key={q.id} className="card stack question-editor">
+          <h3>Pregunta {index + 1}</h3>
+          <div className="two-columns"><label className="field">Momento<select value={q.tipo} onChange={e => updateQuestion(index, 'tipo', e.target.value)}><option value="pre">Antes (solo piloto)</option><option value="salida">Salida (todos los visitantes)</option><option value="post">Después (solo piloto)</option></select></label>
+            <label className="field">Formato<select value={q.formato} onChange={e => updateQuestion(index, 'formato', e.target.value)}><option value="opcion">Opciones</option><option value="corta">Respuesta corta</option></select></label></div>
+          <label className="field">Enunciado<textarea rows={3} value={q.enunciado} onChange={e => updateQuestion(index, 'enunciado', e.target.value)} required /></label>
+          {q.formato === 'opcion' && <>{q.opciones.map((option, i) => <div className="option-editor" key={i}><label className="field">Opción {i + 1}<input value={option} onChange={e => changeOption(index, i, e.target.value)} /></label><button className="btn secondary" type="button" disabled={q.opciones.length <= 2} onClick={() => removeOption(index, i)}>Quitar opción {i + 1}</button></div>)}
+            <button className="btn secondary" type="button" onClick={() => updateQuestion(index, 'opciones', [...q.opciones, ''])}>Añadir opción</button></>}
+          <label className="field">Respuesta correcta{q.formato === 'opcion' ? <select value={q.respuesta_correcta} onChange={e => updateQuestion(index, 'respuesta_correcta', e.target.value)} required><option value="">Seleccione una opción</option>{q.opciones.filter(Boolean).map((option, i) => <option value={option} key={i}>{option}</option>)}</select> : <input value={q.respuesta_correcta} onChange={e => updateQuestion(index, 'respuesta_correcta', e.target.value)} required />}</label>
+          <label className="field">Explicación<textarea rows={3} value={q.explicacion} onChange={e => updateQuestion(index, 'explicacion', e.target.value)} required /></label>
+          <label className="field">Orden en este momento<input type="number" min="1" step="1" value={q.orden} onChange={e => updateQuestion(index, 'orden', e.target.value)} required /></label>
+          {deleteCandidate === q.id ? <div className="stack"><Notice>Esta pregunta se eliminará al guardar el módulo.</Notice><button type="button" className="btn danger" onClick={() => { setDeleted(previous => [...previous, q.id]); setQuestions(previous => previous.filter(item => item.id !== q.id)); setDeleteCandidate(null); setMessage('') }}>Confirmar eliminación</button><button type="button" className="btn secondary" onClick={() => setDeleteCandidate(null)}>Conservar pregunta</button></div> : <button type="button" className="btn danger" onClick={() => setDeleteCandidate(q.id)}>Eliminar pregunta</button>}
+        </section>)}
+        <button type="button" className="btn secondary" onClick={() => { setQuestions(previous => [...previous, newQuestion(previous)]); setMessage('') }}>Añadir pregunta</button>
+      </section>
+      <div className="sticky-action">{error && <p className="form-error" role="alert">{error}</p>}{message && <p className="saved-message" role="status">✓ {message}</p>}<button className="btn primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar módulo y preguntas'}</button></div>
+    </fieldset></form>
+  </div>
 }
 
 function csvCell(value) { return `"${String(value ?? '').replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""')}"` }

@@ -28,7 +28,7 @@ export function Brand() {
 }
 export function Shell() {
   const { search, pathname } = useLocation()
-  const { storageError } = useApp()
+  const { storageError, refreshError, reload } = useApp()
   const pilot = new URLSearchParams(search).get('piloto') === '1'
   return <>
     <a className="skip-link" href="#contenido">Saltar al contenido</a>
@@ -40,6 +40,7 @@ export function Shell() {
     <main id="contenido" className="public-main" tabIndex={-1}>
       {pilot && <div className="pilot-banner"><Icon name="info" /> Modo piloto: incluye preguntas antes y después de aprender.</div>}
       {storageError && <Notice>Su navegador no permite guardar el progreso. Permanecerá disponible durante esta visita.</Notice>}
+      {refreshError && <Notice>{refreshError}<button className="btn secondary" onClick={() => reload({ background: true })}>Actualizar contenido</button></Notice>}
       <div className="page-enter" key={pathname}><Outlet /></div>
     </main>
     <footer className="site-footer"><div className="footer-top"><span className="footer-brand">fiscaliza.</span><span>Un paso pequeño. Un negocio más informado.</span></div>
@@ -81,6 +82,7 @@ export function ModuleCard({ module, compact = false }) {
 export function Source({ module }) {
   const url = safeOfficialUrl(module.fuente_url)
   return <section className="source-card"><div className="inline-icon"><Icon name="shield" /><h3>Fuente oficial</h3></div><p>{module.fuente_nombre || 'Fuente pendiente de revisión'}</p><p className="secondary-text">Revisión: {module.fecha_revision ? new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(module.fecha_revision + 'T12:00:00Z')) : 'pendiente'}<br />Responsable: {module.responsable || 'por asignar'}</p>
+    {module.aviso_normativo && <p className="secondary-text">{module.aviso_normativo}</p>}
     {url ? <a className="btn secondary" href={url} target="_blank" rel="noopener noreferrer" onClick={() => { void trackEvent({ tipo: 'clic_fuente', modulo_id: module.id }) }}>Consultar fuente oficial</a> : <p>Enlace oficial pendiente.</p>}
   </section>
 }

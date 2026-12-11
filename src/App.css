@@ -249,3 +249,12 @@ section > h2 + .module-list, section > p + .module-list { margin-top: 1rem; }
   .header-inner { flex-wrap: wrap; }
   .theme-toggle { margin-left: auto; }
 }
+
+.question-count { display: block; margin-bottom: .55rem; color: var(--color-primario); font-size: .89rem; font-weight: 600; }
+.question-block + .question-block { padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.answer-summary { color: var(--heading-accent); font-weight: 600; }
+.preview-links { display: flex; flex-wrap: wrap; gap: .75rem; }
+.preview-links > a { flex: 1 1 230px; }
+.editor-fields { width: 100%; }
+.option-editor { display: flex; flex-direction: column; gap: .75rem; }
+.option-editor > .btn { align-self: flex-end; width: auto; min-height: 44px; font-size: .89rem; }

@@ -38,11 +38,12 @@ export function Temas() {
 export function Progreso() {
   const { modules, progress } = useApp()
   const completed = modules.filter(m => progress[m.id])
-  const correct = completed.filter(m => progress[m.id].correct)
+  const totalAnswers = completed.reduce((total, module) => total + (progress[module.id].totalAnswers || 1), 0)
+  const correctAnswers = completed.reduce((total, module) => total + (progress[module.id].correctAnswers ?? (progress[module.id].correct ? 1 : 0)), 0)
   const reinforce = completed.filter(m => !progress[m.id].correct)
   const percent = modules.length ? Math.round(completed.length / modules.length * 100) : 0
   return <div className="stack"><PageHeading eyebrow="Cada paso cuenta" title="Mi progreso">Lo que aprendió se guarda en este navegador.</PageHeading><DataState>
-    <section className="card progress-card"><div className="progress-heading"><span className="big-number">{completed.length}<small> de {modules.length}</small></span><span className="progress-leaf"><Icon name="leaf" size={40} /></span></div><h2>Temas completados</h2><div className="progress-bar" role="progressbar" aria-label="Temas completados" aria-valuenow={completed.length} aria-valuemin={0} aria-valuemax={modules.length}><span style={{ width: `${percent}%` }} /></div><p>{completed.length ? 'Siga a su ritmo. Puede repetir cualquier tema.' : 'Un pequeño comienzo hace la diferencia.'}</p><div className="accuracy"><strong>{completed.length ? `${Math.round(correct.length / completed.length * 100)} %` : '—'}</strong><span>Aciertos en los temas completados</span></div></section>
+    <section className="card progress-card"><div className="progress-heading"><span className="big-number">{completed.length}<small> de {modules.length}</small></span><span className="progress-leaf"><Icon name="leaf" size={40} /></span></div><h2>Temas completados</h2><div className="progress-bar" role="progressbar" aria-label="Temas completados" aria-valuenow={completed.length} aria-valuemin={0} aria-valuemax={modules.length}><span style={{ width: `${percent}%` }} /></div><p>{completed.length ? 'Siga a su ritmo. Puede repetir cualquier tema.' : 'Un pequeño comienzo hace la diferencia.'}</p><div className="accuracy"><strong>{completed.length ? `${Math.round(correctAnswers / totalAnswers * 100)} %` : '—'}</strong><span>Aciertos en los temas completados</span></div></section>
     <Notice kind="info">Este semáforo muestra comprensión de los temas. No evalúa su formalidad ni su cumplimiento tributario.</Notice>
     {reinforce.length > 0 && <section><h2>Para repasar con calma</h2><p>Repetir también es aprender.</p><div className="module-list">{reinforce.map(module => <ModuleCard key={module.id} module={module} compact />)}</div></section>}
     <section><h2>Su recorrido</h2><div className="module-list">{modules.map(module => <ModuleCard key={module.id} module={module} compact />)}</div></section>

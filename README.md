@@ -53,19 +53,25 @@ Cree la cuenta del equipo en Supabase Auth y agréguela a `public.admins` median
 
 El acceso se verifica en `admins`. Una cuenta sin autorización se cierra. La protección real de los datos depende además de las políticas RLS de la instancia descritas en `Bd.md`.
 
-El guardado del editor mantiene el módulo como borrador mientras guarda sus preguntas y restaura el estado elegido al terminar. Si una operación falla, muestra el error y permite reintentar. No es una transacción remota única: un fallo puede dejar un borrador parcialmente guardado.
+El guardado del editor mantiene el módulo como borrador mientras guarda sus preguntas y restaura el estado elegido al terminar. Se confirma la recepción de todas las preguntas antes de restaurar el estado público. Si una operación falla, muestra el error y permite reintentar usando el mismo ID, incluso si se estaba creando un módulo nuevo. No es una transacción remota única: un fallo puede dejar un borrador parcialmente guardado.
 
 ## Recorrido y privacidad
 
 Rutas públicas: `/`, `/temas`, `/modulo/:slug`, `/progreso`, `/encuesta` y `/verifica`.
 
-El recorrido normal tiene tres pasos: cápsula, pregunta y retroalimentación con fuente y compromiso opcional. El progreso se confirma al finalizar. Una repetición reemplaza la última comprensión guardada de ese tema.
+El recorrido normal tiene tres pasos: cápsula, preguntas de salida y retroalimentación con fuente y compromiso opcional. Todas las preguntas de cada momento se muestran según su orden; no se descartan las adicionales. Se debe responder a todas antes de continuar. El semáforo verde requiere acertarlas todas y el porcentaje de aciertos considera cada respuesta. El progreso se confirma al finalizar. Una repetición reemplaza la última comprensión guardada de ese tema. El contenido se actualiza al entrar a cada pantalla y al recuperar el foco o la conexión. Un recorrido en curso conserva su versión; se abre de nuevo desde Temas para usar la última guardada.
 
-Agregue `?piloto=1` al enlace de inicio o QR para habilitar preguntas pre y post. El parámetro se conserva en la navegación pública. La revisión de las respuestas espejo aparece al terminar, después del postest.
+Agregue `?piloto=1` al enlace de inicio o QR para habilitar todas las preguntas pre y post. Las de salida se muestran a todos los visitantes; las pre y post solo aparecen en el piloto. El parámetro se conserva en la navegación pública. La revisión de las respuestas espejo aparece al terminar, después del postest.
 
 Una sesión anónima se crea antes de insertar eventos. El progreso se guarda en localStorage. Los eventos que no se envían se conservan temporalmente en una cola local y se reintentan al recuperar conexión o abrir la aplicación; no se solicita lectura después de insertarlos. El envío tiene semántica de al menos una vez: una respuesta de red perdida puede provocar eventos repetidos. La encuesta confirma envío únicamente si Supabase lo acepta; si falla, conserva el formulario para reintentar.
 
 No se envía el texto escrito en respuestas cortas: solo su corrección. No se solicitan nombres, RUC, claves SOL, montos, teléfonos ni correos al público. La encuesta advierte que no se incluyan datos personales y limita el comentario a 500 caracteres. No hay cookies de terceros ni rankings.
+
+## Apariencia y movimiento
+
+El botón del encabezado permite cambiar entre claro y oscuro, también en administración. Su etiqueta indica el tema que activará. La elección se guarda en este navegador (`fiscaliza_tema`); antes de elegir, se usa la preferencia del dispositivo. El tema se aplica antes de cargar React para evitar un destello de la paleta opuesta.
+
+Las transiciones de página, tarjetas, botones, selección de respuestas y confirmaciones son breves. Se desactivan cuando el dispositivo indica `prefers-reduced-motion: reduce`. Se mantienen la tipografía del sistema, los avisos y los controles grandes.
 
 ## Comprobaciones
 
@@ -74,7 +80,7 @@ npm test
 npm run build
 ```
 
-Las pruebas automatizadas revisan que las cápsulas estén completas, que un piloto requiera preguntas espejo, que las opciones sean válidas, que las fuentes sean enlaces oficiales seguros y que las respuestas cortas toleren tildes y espacios.
+Las pruebas automatizadas comprueban guardados completos y parciales, rechazo de permisos, errores al eliminar, normalización de opciones, preguntas adicionales por fase, evaluación de respuestas múltiples y que las cápsulas estén completas, que un piloto requiera preguntas espejo, que las opciones sean válidas, que las fuentes sean enlaces oficiales seguros y que las respuestas cortas toleren tildes y espacios.
 
 También se comprobaron en navegador: vista de 360 px, navegación pública, estado de contenido pendiente en la base real, protección de `/admin`, conservación del parámetro piloto, respuesta acertada y por reforzar, persistencia tras recargar, compromiso opcional, encuesta, edición y guardado, indicadores, descarga CSV y cierre de sesión. Los recorridos con respuestas y las escrituras de administración se probaron con una API local aislada; no se verificó escritura administrativa en la instancia remota sin una cuenta autorizada.
 

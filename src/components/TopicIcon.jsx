@@ -8,5 +8,6 @@ const paths = {
 }
 
 export default function TopicIcon({ slug, fallback }) {
-  return paths[slug] ? <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[slug]}</svg> : <span aria-hidden="true">{fallback || '📘'}</span>
+  const defaults = { ruc: '🪪', regimen: '🧭', comprobantes: '🧾', compras: '🛒', fechas: '📅', mitos: '🔎' }
+  return paths[slug] && (!fallback || fallback === defaults[slug]) ? <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[slug]}</svg> : <span aria-hidden="true">{fallback || '📘'}</span>
 }
